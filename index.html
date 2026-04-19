@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetailBot — Your 24/7 Store Companion</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cream: #fdf6ec;
+      --blush: #f7c4a8;
+      --sky: #b8e0f7;
+      --mint: #b8f0d8;
+      --lavender: #d8c8f8;
+      --warm: #ff8c5a;
+      --deep: #1a1035;
+      --soft-text: #4a3f6b;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-snap-type: y mandatory;
+    }
+
+    body {
+      background: #fdf6ec;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: var(--deep);
+      overflow-x: hidden;
+    }
+
+    /* ─── CANVAS ─── */
+    #canvas-container {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #three-canvas { display: block; width: 100%; height: 100%; }
+
+    /* ─── SCROLL CONTENT ─── */
+    #scroll-content {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.2rem 3rem;
+      background: rgba(253,246,236,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,140,90,0.15);
+    }
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--warm);
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--deep); }
+    nav ul { list-style: none; display: flex; gap: 2.5rem; }
+    nav a {
+      text-decoration: none;
+      color: var(--soft-text);
+      font-weight: 500;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    nav a:hover { color: var(--warm); }
+    .nav-cta {
+      background: var(--warm);
+      color: white !important;
+      padding: 0.5rem 1.4rem;
+      border-radius: 50px;
+      font-weight: 600 !important;
+    }
+    .nav-cta:hover { background: #ff6a30 !important; color: white !important; }
+
+    /* ─── SECTIONS ─── */
+    section {
+      min-height: 100vh;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 6rem 3rem;
+      scroll-snap-align: start;
+    }
+
+    .text-panel {
+      max-width: 520px;
+      padding: 2.5rem 3rem;
+      border-radius: 2.5rem;
+      backdrop-filter: blur(16px);
+    }
+
+    /* ─── HERO ─── */
+    #hero {
+      justify-content: flex-start;
+      padding-top: 8rem;
+    }
+    #hero .text-panel {
+      background: rgba(253,246,236,0.75);
+      border: 1px solid rgba(255,140,90,0.2);
+      box-shadow: 0 20px 60px rgba(255,140,90,0.1);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: var(--blush);
+      color: var(--warm);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 0.35rem 1rem;
+      border-radius: 50px;
+      margin-bottom: 1.2rem;
+    }
+    h1 {
+      font-size: clamp(2.2rem, 4vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      color: var(--deep);
+    }
+    h1 em {
+      font-style: normal;
+      color: var(--warm);
+    }
+    .hero-sub {
+      font-size: 1.05rem;
+      color: var(--soft-text);
+      line-height: 1.7;
+      margin-bottom: 2rem;
+    }
+    .btn-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--warm);
+      color: white;
+      padding: 0.85rem 2rem;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 25px rgba(255,140,90,0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(255,140,90,0.45); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--soft-text);
+      padding: 0.85rem 2rem;
+      border-radius: 50px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 2px solid rgba(74,63,107,0.2);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--warm); color: var(--warm); }
+
+    .scroll-hint {
+      margin-top: 3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.8rem;
+      color: rgba(74,63,107,0.5);
+    }
+    .scroll-arrow {
+      width: 20px; height: 30px;
+      border: 2px solid rgba(74,63,107,0.3);
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      padding-top: 5px;
+    }
+    .scroll-dot {
+      width: 4px; height: 8px;
+      background: var(--warm);
+      border-radius: 2px;
+      animation: scrollDot 1.5s ease-in-out infinite;
+    }
+    @keyframes scrollDot {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(10px); opacity: 0; }
+    }
+
+    /* ─── FEATURE SECTIONS ─── */
+    #stocking { justify-content: flex-start; }
+    #inventory { justify-content: flex-end; }
+    #customer  { justify-content: flex-start; }
+    #cleaning  { justify-content: flex-end; }
+    #night     { justify-content: flex-end; }
+
+    #stocking .text-panel   { background: rgba(184,224,247,0.7); border: 1px solid rgba(184,224,247,0.8); }
+    #inventory .text-panel  { background: rgba(184,240,216,0.7); border: 1px solid rgba(184,240,216,0.8); }
+    #customer .text-panel   { background: rgba(216,200,248,0.7); border: 1px solid rgba(216,200,248,0.8); }
+    #cleaning .text-panel   { background: rgba(184,240,216,0.65); border: 1px solid rgba(100,220,140,0.4); }
+    #night .text-panel      { background: rgba(26,16,53,0.8); border: 1px solid rgba(255,140,90,0.3); color: white; }
+    #night .text-panel h2   { color: white; }
+    #night .text-panel p    { color: rgba(255,255,255,0.75); }
+
+    h2 {
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      color: var(--deep);
+    }
+    h2 em { font-style: normal; color: var(--warm); }
+
+    .feature-list {
+      list-style: none;
+      margin: 1.2rem 0 1.5rem;
+    }
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.95rem;
+      color: var(--soft-text);
+      line-height: 1.5;
+    }
+    #night .feature-list li { color: rgba(255,255,255,0.8); }
+    .feat-icon {
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    /* ─── STATS BAR ─── */
+    #stats {
+      min-height: 100vh;
+      height: 100vh;
+      padding: 4rem 3rem;
+      background: var(--deep);
+      justify-content: center;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+      max-width: 900px;
+      width: 100%;
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: var(--warm);
+      display: block;
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      margin-top: 0.3rem;
+    }
+
+    /* ─── CTA FINAL ─── */
+    #cta {
+      min-height: 100vh;
+      height: 100vh;
+      background: var(--deep);
+      justify-content: center;
+      text-align: center;
+      flex-direction: column;
+      gap: 2rem;
+    }
+    #cta h2 { color: white; font-size: clamp(2rem, 4vw, 3rem); }
+    #cta p { color: rgba(255,255,255,0.65); max-width: 480px; line-height: 1.7; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: #110c22;
+      color: rgba(255,255,255,0.4);
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.82rem;
+    }
+
+    /* ─── INVENTORY CHART OVERLAY ─── */
+    #inv-chart {
+      position: fixed;
+      top: 50%; left: 3.5rem;
+      transform: translateY(-50%);
+      z-index: 20;
+      background: rgba(184,240,216,0.15);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(184,240,216,0.4);
+      border-radius: 1.5rem;
+      padding: 1.4rem 1.6rem;
+      width: 220px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+      transform: translateY(-50%) translateX(-20px);
+    }
+    #inv-chart.visible {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0) !important;
+    }
+    .chart-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(26,16,53,0.5);
+      margin-bottom: 1rem;
+    }
+    .chart-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.65rem;
+    }
+    .chart-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--soft-text);
+      width: 60px;
+      flex-shrink: 0;
+    }
+    .chart-bar-wrap {
+      flex: 1;
+      background: rgba(26,16,53,0.08);
+      border-radius: 20px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .chart-bar {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 1.2s ease 0.6s;
+    }
+    #inv-chart.visible .chart-bar { width: var(--w) !important; }
+    .chart-bar { width: 0 !important; }
+    .chart-val {
+      font-size: 0.7rem;
+      font-weight: 700;
+      width: 28px;
+      text-align: right;
+      color: var(--soft-text);
+    }
+    .chart-low { color: #ff5555 !important; }
+    .chart-divider {
+      border: none;
+      border-top: 1px solid rgba(26,16,53,0.08);
+      margin: 0.8rem 0;
+    }
+    .chart-status {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      color: var(--soft-text);
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* ─── ANIMATIONS ─── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<!-- THREE.JS CANVAS -->
+<div id="canvas-container">
+  <canvas id="three-canvas"></canvas>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Retail<span>Bot</span></div>
+  <ul>
+    <li><a href="#stocking">Stocking</a></li>
+    <li><a href="#customer">Customer Help</a></li>
+    <li><a href="#cleaning">Floor Care</a></li>
+    <li><a href="#night">24/7 Mode</a></li>
+    <li><a href="#cta" class="nav-cta">Get Started</a></li>
+  </ul>
+</nav>
+
+<!-- SCROLL CONTENT -->
+<div id="scroll-content">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="text-panel fade-up">
+      <div class="hero-badge">Meet Your New Team Member</div>
+      <h1>The <em>cutest</em> robot<br>running your store</h1>
+      <p class="hero-sub">RetailBot is your soft, squishy, always-on retail companion — stocking shelves, helping customers, taking deliveries, and keeping your store humming 24/7.</p>
+      <div class="btn-group">
+        <a href="#stocking" class="btn-primary">See What It Does</a>
+        <a href="#cta" class="btn-ghost">Request a Demo</a>
+      </div>
+      <div class="scroll-hint">
+        <div class="scroll-arrow"><div class="scroll-dot"></div></div>
+        Scroll to explore
+      </div>
+    </div>
+  </section>
+
+  <!-- STOCKING -->
+  <section id="stocking">
+    <div class="text-panel fade-up">
+      <div class="hero-badge">Shelving & Stocking</div>
+      <h2>Never a <em>bare shelf</em><br>again</h2>
+      <p style="color:var(--soft-text);line-height:1.7;margin-bottom:0.5rem;">RetailBot glides silently through your aisles on its smooth Roomba-style base, carrying and placing products with soft padded arms — no more overnight stocking crews.</p>
+      <ul class="feature-list">
+        <li><span class="feat-icon">📦</span> Auto-detects low-stock via onboard vision</li>
+        <li><span class="feat-icon">🦾</span> Soft inflatable arms handle fragile items safely</li>
+        <li><span class="feat-icon">🗺️</span> Learns your store layout in under an hour</li>
+        <li><span class="feat-icon">🔇</span> Near-silent for after-hours operation</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- INVENTORY -->
+  <section id="inventory">
+    <div class="text-panel fade-up">
+      <div class="hero-badge">Inventory Intelligence</div>
+      <h2><em>Real-time</em> inventory<br>you can trust</h2>
+      <p style="color:var(--soft-text);line-height:1.7;margin-bottom:0.5rem;">Every SKU tracked. Every discrepancy flagged. RetailBot runs inventory scans continuously — no more annual counts, no more shrinkage surprises.</p>
+      <ul class="feature-list">
+        <li><span class="feat-icon">📡</span> RFID + barcode hybrid scanning</li>
+        <li><span class="feat-icon">📊</span> Live dashboard synced to your POS</li>
+        <li><span class="feat-icon">🔄</span> Auto-reorder triggers with supplier API</li>
+        <li><span class="feat-icon">🔍</span> Theft & shrinkage anomaly detection</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CUSTOMER -->
+  <section id="customer">
+    <div class="text-panel fade-up">
+      <div class="hero-badge">Customer Experience</div>
+      <h2>The helper your<br>customers will <em>love</em></h2>
+      <p style="color:var(--soft-text);line-height:1.7;margin-bottom:0.5rem;">RetailBot's big friendly touchscreen and warm LED eyes make customers feel welcomed. It can answer questions, guide shoppers to products, and even ring up purchases.</p>
+      <ul class="feature-list">
+        <li><span class="feat-icon">💬</span> Natural language product search & wayfinding</li>
+        <li><span class="feat-icon">🛒</span> Express checkout — scan & go on the screen</li>
+        <li><span class="feat-icon">♿</span> ADA-compliant height and interaction modes</li>
+        <li><span class="feat-icon">😊</span> Animated expressions build rapport instantly</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CLEANING -->
+  <section id="cleaning">
+    <div class="text-panel fade-up">
+      <div class="hero-badge">Floor Care & Sanitation</div>
+      <h2>Spotless floors,<br><em>every night</em></h2>
+      <p style="color:var(--soft-text);line-height:1.7;margin-bottom:0.5rem;">RetailBot's Roomba-inspired base doesn't just drive — it vacuums, mops, and sanitizes as it moves. Spills, debris, and messes are handled automatically so your store is always show-ready.</p>
+      <ul class="feature-list">
+        <li><span class="feat-icon">🌀</span> Dual-brush vacuum base with UV sanitizer</li>
+        <li><span class="feat-icon">💧</span> Detects wet spills and switches to mop mode</li>
+        <li><span class="feat-icon">🗑️</span> Self-empties into dock every 4 hours</li>
+        <li><span class="feat-icon">🗺️</span> Maps stains and flags persistent trouble spots</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- NIGHT -->
+  <section id="night">
+    <div class="text-panel fade-up">
+      <div class="hero-badge" style="background:rgba(255,140,90,0.2);color:var(--blush);">24/7 Night Mode</div>
+      <h2>Your store never<br><em>sleeps</em></h2>
+      <p>While you rest, RetailBot handles overnight deliveries, restocks shelves, runs inventory, and secures the floor — so you open to a perfectly prepared store every morning.</p>
+      <ul class="feature-list">
+        <li><span class="feat-icon">🌙</span> Autonomous overnight delivery intake</li>
+        <li><span class="feat-icon">🔒</span> Security patrol with anomaly alerts</li>
+        <li><span class="feat-icon">🧹</span> Aisle tidying & spill detection</li>
+        <li><span class="feat-icon">📱</span> Real-time status pushed to your phone</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats">
+    <div class="stats-grid">
+      <div>
+        <span class="stat-num">24/7</span>
+        <div class="stat-label">Always on duty</div>
+      </div>
+      <div>
+        <span class="stat-num">99%</span>
+        <div class="stat-label">Inventory accuracy</div>
+      </div>
+      <div>
+        <span class="stat-num">40%</span>
+        <div class="stat-label">Labor cost reduction</div>
+      </div>
+      <div>
+        <span class="stat-num">4.9★</span>
+        <div class="stat-label">Customer satisfaction</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <h2>Ready to <em style="color:var(--warm);font-style:normal;">supercharge</em><br>your store?</h2>
+    <p>Join hundreds of retailers using RetailBot to cut costs, delight customers, and never close again.</p>
+    <div class="btn-group" style="justify-content:center;">
+      <a href="#" class="btn-primary">Request a Demo</a>
+      <a href="#" class="btn-ghost" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);">View Pricing</a>
+    </div>
+  </section>
+
+  <footer>
+    © 2026 RetailBot Inc. · Making retail human again, one robot at a time.
+  </footer>
+
+</div>
+
+<!-- INVENTORY CHART OVERLAY (fixed, shown via JS during inventory section) -->
+<div id="inv-chart">
+  <div class="chart-title">Live Stock Levels</div>
+
+  <div class="chart-row">
+    <span class="chart-label">Water</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="--w:82%;background:#55ddaa;"></div></div>
+    <span class="chart-val">82%</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Chips</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="--w:14%;background:#ff5555;"></div></div>
+    <span class="chart-val chart-low">14%</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Soda</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="--w:61%;background:#55aaff;"></div></div>
+    <span class="chart-val">61%</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Bread</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="--w:22%;background:#ffaa33;"></div></div>
+    <span class="chart-val chart-low">22%</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Juice</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="--w:77%;background:#55ddaa;"></div></div>
+    <span class="chart-val">77%</span>
+  </div>
+  <div class="chart-row">
+    <span class="chart-label">Eggs</span>
+    <div class="chart-bar-wrap"><div class="chart-bar" style="--w:5%;background:#ff5555;"></div></div>
+    <span class="chart-val chart-low">5%</span>
+  </div>
+
+  <hr class="chart-divider">
+  <div class="chart-status">
+    <span><span class="status-dot" style="background:#ff5555;"></span>3 low</span>
+    <span><span class="status-dot" style="background:#ffaa33;"></span>2 watch</span>
+    <span><span class="status-dot" style="background:#55ddaa;"></span>OK</span>
+  </div>
+</div>
+
+<!-- THREE.JS + GSAP -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="robot.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
